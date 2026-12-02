@@ -1,0 +1,35 @@
+# Payload Pursuit – COM498 Coursework 2
+
+A Java console version of Payload Pursuit, a two-player card game where you guess
+how many cards you can draw without going over a changing target.
+
+**Assigned variant: D**
+Rounds 5 | Initial target 40 | Overshoot penalty x3 | Perfect hit -5 |
+Target shift +5 (both under) / -5 (both over) | Simulation: first player 3–7 cards, second player +1
+
+## How to run
+Open the project in IntelliJ and run `Main.java`.
+
+## Progress
+- [x] Level 1 – Single-player round
+- [ ] Level 2 – Two-player round
+- [ ] Level 3 – Full match with changing target
+- [ ] Level 4 – Leaderboard and player history
+- [ ] Level 5 – Compare players and advanced queries
+- [ ] Level 6 – Simulation mode
+- [ ] Level 7 – Extra features
+
+## Classes
+| Class | What it does |
+|---|---|
+| `RuleConfig` | Holds all the Variant D values in one place, so no numbers are hard-coded elsewhere |
+| `Card` | One card. J/Q/K count as 10 and an Ace counts as 11 by default |
+| `Deck` | 52 cards in an array used as a stack. Fisher-Yates shuffle O(n), draw O(1) |
+| `Hand` | The cards a player drew, stored in an array bag |
+| `Scorer` | Works out round scores and picks the best value (11 or 1) for each Ace |
+| `Main` | Menu and game flow, plus input checking |
+
+## Design notes
+- The Java Collections Framework isn't allowed, so every data structure is built on a plain array.
+- Ace optimisation: I compare the score each option gives, not just how far it is from the target.
+  For example, with a target of 40, totals of 35 and 45 are both 5 away, but 35 scores 5 and 45 scores 15.
