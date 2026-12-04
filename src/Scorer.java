@@ -47,4 +47,20 @@ public class Scorer {
     public static int scoreHand(Hand hand, int target) {
         return scoreFor(bestTotal(hand, target), target);
     }
+
+    /**
+     * Target adjustment after a round (Variant D values from RuleConfig):
+     *   both players under the target -> target + 5
+     *   both players over the target  -> target - 5
+     *   otherwise (split, or anyone hit it exactly) -> unchanged
+     * O(1)
+     */
+    public static int nextTarget(int total1, int total2, int target) {
+        if (total1 < target && total2 < target) {
+            return target + RuleConfig.TARGET_SHIFT_BOTH_UNDER;
+        } else if (total1 > target && total2 > target) {
+            return target + RuleConfig.TARGET_SHIFT_BOTH_OVER;   // shift is -5, so this lowers it
+        }
+        return target;
+    }
 }

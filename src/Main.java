@@ -1,4 +1,3 @@
-import java.util.Scanner;
 import java.util.Random;
 import java.util.Scanner;
 
@@ -22,51 +21,87 @@ public class Main {
         Player p1 = new Player(readName("Player 1 name: "));
         Player p2 = new Player(readName("Player 2 name: "));
 
-        playTwoPlayerRound(p1, p2, RuleConfig.INITIAL_TARGET);
+        playMatch(p1, p2);
     }
 
     /**
-     * Level 2: two players, one round.
-     * Both players draw from the SAME shuffled deck, so the second player
-     * can see the first player's result before guessing.
+     * Level 3: a full match.
+     * - Number of rounds comes from RuleConfig (Variant D = 5)
+     * - First player is random in Round 1, then alternates every round
+     * - Target starts at RuleConfig.INITIAL_TARGET and changes after each round
+     * - Lowest cumulative score wins the match
      */
-    private static void playTwoPlayerRound(Player p1, Player p2, int target) {
-        // Randomly choose who goes first (Level 2 requirement)
+    private static void playMatch(Player p1, Player p2) {
+        p1.resetMatchScore();
+        p2.resetMatchScore();
+
+        int target = RuleConfig.INITIAL_TARGET;
+
+        // Random first player for Round 1 only
         boolean p1First = random.nextBoolean();
         Player first = p1First ? p1 : p2;
         Player second = p1First ? p2 : p1;
 
-        System.out.println("\nTarget: " + target);
-        System.out.println(first.getName() + " goes first.");
+        for (int round = 1; round <= RuleConfig.ROUNDS_PER_MATCH; round++) {
+            System.out.println("\n========== ROUND " + round + " of " + RuleConfig.ROUNDS_PER_MATCH
+                    + " | Target: " + target + " ==========");
+            System.out.println(first.getName() + " goes first.");
 
-        // One deck per round: restocked (new Deck) and shuffled at the start
-        Deck deck = new Deck();
+            target = playRound(first, second, target);
+
+            System.out.println("Running totals: " + p1.getName() + " " + p1.getMatchScore()
+                    + " | " + p2.getName() + " " + p2.getMatchScore());
+
+            // Swap who goes first for the next round
+            Player temp = first;
+            first = second;
+            second = temp;
+        }
+
+        declareMatchWinner(p1, p2);
+    }
+
+    /**
+     * Plays one round and returns the target for the NEXT round.
+     * Both players draw from the same freshly shuffled deck.
+     */
+    private static int playRound(Player first, Player second, int target) {
+        Deck deck = new Deck();   // restocked at the start of every round
         deck.shuffle();
 
-        int firstScore = playTurn(first, deck, target);
-        first.addRoundScore(firstScore);
+        int firstTotal = playTurn(first, deck, target);
+        int secondTotal = playTurn(second, deck, target);
 
-        int secondScore = playTurn(second, deck, target);
+        int firstScore = Scorer.scoreFor(firstTotal, target);
+        int secondScore = Scorer.scoreFor(secondTotal, target);
+        first.addRoundScore(firstScore);
         second.addRoundScore(secondScore);
 
-        // Lowest score wins the round
         System.out.println("\n--- Round result ---");
-        System.out.println(first.getName() + ": " + firstScore);
-        System.out.println(second.getName() + ": " + secondScore);
-
+        System.out.println(first.getName() + ": " + firstScore + "   " + second.getName() + ": " + secondScore);
         if (firstScore < secondScore) {
             System.out.println(first.getName() + " wins the round!");
         } else if (secondScore < firstScore) {
             System.out.println(second.getName() + " wins the round!");
         } else {
-            System.out.println("It's a draw!");
+            System.out.println("Round drawn!");
         }
+
+        int newTarget = Scorer.nextTarget(firstTotal, secondTotal, target);
+        if (newTarget > target) {
+            System.out.println("Both players undershot -> target rises to " + newTarget);
+        } else if (newTarget < target) {
+            System.out.println("Both players overshot -> target drops to " + newTarget);
+        } else {
+            System.out.println("Target stays at " + target);
+        }
+        return newTarget;
     }
 
     /**
-     * One player's turn: guess how many cards, draw them, score the hand.
-     * The max guess is deck.size() because the first player has already
-     * taken cards from the same deck. Returns the round score.
+     * One player's turn: guess how many cards, draw them, apply Ace optimisation.
+     * Returns the player's FINAL total (after Ace optimisation) so the round
+     * can work out both the score and whether they were over or under.
      */
     private static int playTurn(Player player, Deck deck, int target) {
         System.out.println("\n" + player.getName() + "'s turn (" + deck.size() + " cards left)");
@@ -81,7 +116,6 @@ public class Main {
 
         int rawTotal = hand.getRawTotal();
         int finalTotal = Scorer.bestTotal(hand, target);
-        int score = Scorer.scoreFor(finalTotal, target);
 
         System.out.println("Cards drawn: " + hand);
         if (finalTotal != rawTotal) {
@@ -89,8 +123,29 @@ public class Main {
         } else {
             System.out.println("Total: " + finalTotal);
         }
-        System.out.println("Score: " + score);
-        return score;
+        System.out.println("Score: " + Scorer.scoreFor(finalTotal, target));
+        return finalTotal;
+    }
+
+    /** Lowest cumulative score wins. Updates each player's history for the leaderboard. */
+    private static void declareMatchWinner(Player p1, Player p2) {
+        System.out.println("\n========== FINAL SCORES ==========");
+        System.out.println(p1.getName() + ": " + p1.getMatchScore());
+        System.out.println(p2.getName() + ": " + p2.getMatchScore());
+
+        if (p1.getMatchScore() < p2.getMatchScore()) {
+            System.out.println(p1.getName() + " wins the match!");
+            p1.recordMatch(true);
+            p2.recordMatch(false);
+        } else if (p2.getMatchScore() < p1.getMatchScore()) {
+            System.out.println(p2.getName() + " wins the match!");
+            p2.recordMatch(true);
+            p1.recordMatch(false);
+        } else {
+            System.out.println("The match is a draw!");
+            p1.recordMatch(false);
+            p2.recordMatch(false);
+        }
     }
 
     /** Keep asking until the user types a non-empty name. */
