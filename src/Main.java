@@ -15,13 +15,109 @@ public class Main {
     private static final Scanner input = new Scanner(System.in);
     private static final Random random = new Random();
 
+    // Every player seen while the program is running (in-memory only)
+    private static final PlayerList allPlayers = new PlayerList();
+
     public static void main(String[] args) {
         System.out.println("=== Payload Pursuit (Variant " + RuleConfig.VARIANT + ") ===");
+        addPlaceholderPlayers();
 
-        Player p1 = new Player(readName("Player 1 name: "));
-        Player p2 = new Player(readName("Player 2 name: "));
+        boolean running = true;
+        while (running) {
+            System.out.println("\n=========== MENU ===========");
+            System.out.println("1. Play Match");
+            System.out.println("2. View Leaderboard");
+            System.out.println("3. Search Player History");
+            System.out.println("4. Exit");
+            int choice = readInt("Choose an option (1-4): ", 1, 4);
 
+            switch (choice) {
+                case 1:
+                    startMatch();
+                    break;
+                case 2:
+                    showLeaderboard();
+                    break;
+                case 3:
+                    searchPlayerHistory();
+                    break;
+                case 4:
+                    running = false;
+                    System.out.println("Thanks for playing!");
+                    break;
+            }
+        }
+    }
+
+    /**
+     * Level 4 note from the spec: without Simulation (Level 6), include
+     * placeholder players so the leaderboard has something to show.
+     */
+    private static void addPlaceholderPlayers() {
+        addPlaceholder("Jo44", new int[]{12, 30, 8, 25}, new boolean[]{true, false, true, true});
+        addPlaceholder("Sam89", new int[]{20, 15, 33}, new boolean[]{false, true, false});
+        addPlaceholder("Alex07", new int[]{18, 22}, new boolean[]{true, true});
+    }
+
+    private static void addPlaceholder(String name, int[] scores, boolean[] wins) {
+        Player p = new Player(name);
+        for (int i = 0; i < scores.length; i++) {
+            p.resetMatchScore();
+            p.addRoundScore(scores[i]);
+            p.recordMatch(wins[i]);
+        }
+        p.resetMatchScore();
+        allPlayers.add(p);
+    }
+
+    /** Menu option 1: get two different names, then play a full match. */
+    private static void startMatch() {
+        Player p1 = allPlayers.findOrCreate(readName("Player 1 name: "));
+        Player p2;
+        while (true) {
+            p2 = allPlayers.findOrCreate(readName("Player 2 name: "));
+            if (p2 != p1) {
+                break;
+            }
+            System.out.println("Player 2 must have a different name.");
+        }
         playMatch(p1, p2);
+    }
+
+    /** Menu option 2: everyone ordered by most wins. */
+    private static void showLeaderboard() {
+        if (allPlayers.isEmpty()) {
+            System.out.println("No players yet.");
+            return;
+        }
+        Player[] sorted = allPlayers.sortedByWins();
+        System.out.println("\n======== LEADERBOARD ========");
+        System.out.printf("%-4s %-12s %5s %7s%n", "Pos", "Player", "Wins", "Played");
+        for (int i = 0; i < sorted.length; i++) {
+            System.out.printf("%-4d %-12s %5d %7d%n", i + 1, sorted[i].getName(),
+                    sorted[i].getWins(), sorted[i].getMatchesPlayed());
+        }
+    }
+
+    /** Menu option 3: look up one player and show their record. */
+    private static void searchPlayerHistory() {
+        String name = readName("Enter player name to search: ");
+        Player p = allPlayers.findByName(name);
+        if (p == null) {
+            System.out.println("No player called \"" + name + "\" found.");
+            return;
+        }
+        System.out.println("\n--- " + p.getName() + " ---");
+        System.out.println("Matches played: " + p.getMatchesPlayed());
+        System.out.println("Wins: " + p.getWins());
+        System.out.printf("Win percentage: %.1f%%%n", p.getWinPercentage());
+        if (p.getMatchesPlayed() > 0) {
+            System.out.print("Final scores by match: ");
+            for (int i = 0; i < p.getMatchesPlayed(); i++) {
+                System.out.print(p.getHistoryScore(i) + " ");
+            }
+            System.out.println();
+        }
     }
 
     /**
