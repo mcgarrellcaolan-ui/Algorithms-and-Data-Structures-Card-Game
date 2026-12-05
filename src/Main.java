@@ -25,11 +25,15 @@ public class Main {
         boolean running = true;
         while (running) {
             System.out.println("\n=========== MENU ===========");
+            // Numbering matches the menu in the CW2 spec
             System.out.println("1. Play Match");
             System.out.println("2. View Leaderboard");
-            System.out.println("3. Search Player History");
-            System.out.println("4. Exit");
-            int choice = readInt("Choose an option (1-4): ", 1, 4);
+            System.out.println("3. Run a Simulation (coming soon)");
+            System.out.println("4. Compare Two Players");
+            System.out.println("5. Search Player History");
+            System.out.println("6. List Players with > X Match Wins");
+            System.out.println("7. Exit");
+            int choice = readInt("Choose an option (1-7): ", 1, 7);
 
             switch (choice) {
                 case 1:
@@ -39,9 +43,18 @@ public class Main {
                     showLeaderboard();
                     break;
                 case 3:
-                    searchPlayerHistory();
+                    System.out.println("Simulation is not available yet.");
                     break;
                 case 4:
+                    comparePlayers();
+                    break;
+                case 5:
+                    searchPlayerHistory();
+                    break;
+                case 6:
+                    listPlayersAboveWins();
+                    break;
+                case 7:
                     running = false;
                     System.out.println("Thanks for playing!");
                     break;
@@ -99,7 +112,7 @@ public class Main {
         }
     }
 
-    /** Menu option 3: look up one player and show their record. */
+    /** Menu option 5: look up one player and show their record. */
     private static void searchPlayerHistory() {
         String name = readName("Enter player name to search: ");
         Player p = allPlayers.findByName(name);
@@ -118,6 +131,72 @@ public class Main {
             }
             System.out.println();
         }
+    }
+
+    /**
+     * Menu option 4 (Level 5): head-to-head stats for two players side by side.
+     * Each name is found with a linear search through PlayerList. O(n)
+     */
+    private static void comparePlayers() {
+        Player a = findExistingPlayer("First player to compare: ");
+        if (a == null) {
+            return;
+        }
+        Player b = findExistingPlayer("Second player to compare: ");
+        if (b == null) {
+            return;
+        }
+        if (a == b) {
+            System.out.println("Please choose two different players.");
+            return;
+        }
+
+        System.out.println("\n========== COMPARE PLAYERS ==========");
+        System.out.printf("%-16s %12s %12s%n", "", a.getName(), b.getName());
+        System.out.printf("%-16s %12d %12d%n", "Matches played", a.getMatchesPlayed(), b.getMatchesPlayed());
+        System.out.printf("%-16s %12d %12d%n", "Wins", a.getWins(), b.getWins());
+        System.out.printf("%-16s %11.1f%% %11.1f%%%n", "Win percentage", a.getWinPercentage(), b.getWinPercentage());
+
+        if (a.getWinPercentage() > b.getWinPercentage()) {
+            System.out.println(a.getName() + " has the better win rate.");
+        } else if (b.getWinPercentage() > a.getWinPercentage()) {
+            System.out.println(b.getName() + " has the better win rate.");
+        } else {
+            System.out.println("Both players have the same win rate.");
+        }
+    }
+
+    /**
+     * Menu option 6 (Level 5): filter - only players with MORE than X wins.
+     * Uses the sorted leaderboard so the results come out in order of wins,
+     * and stops early once wins drop to X or below (the rest can't qualify).
+     */
+    private static void listPlayersAboveWins() {
+        int x = readInt("Show players with more than how many wins? (0-1000): ", 0, 1000);
+        Player[] sorted = allPlayers.sortedByWins();
+
+        System.out.println("\n--- Players with more than " + x + " wins ---");
+        int shown = 0;
+        for (int i = 0; i < sorted.length; i++) {
+            if (sorted[i].getWins() <= x) {
+                break;   // list is sorted, so nobody after this can have more than x
+            }
+            System.out.println(sorted[i].getName() + " - " + sorted[i].getWins() + " wins");
+            shown++;
+        }
+        if (shown == 0) {
+            System.out.println("No players have more than " + x + " wins.");
+        }
+    }
+
+    /** Asks for a name and returns that player, or null (with a message) if not found. */
+    private static Player findExistingPlayer(String prompt) {
+        String name = readName(prompt);
+        Player p = allPlayers.findByName(name);
+        if (p == null) {
+            System.out.println("No player called \"" + name + "\" found.");
+        }
+        return p;
     }
 
     /**
