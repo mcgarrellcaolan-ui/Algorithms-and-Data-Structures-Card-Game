@@ -18,6 +18,9 @@ public class Main {
     // Every player seen while the program is running (in-memory only)
     private static final PlayerList allPlayers = new PlayerList();
 
+    // false during simulation, so bot matches don't print every card
+    private static boolean showDetails = true;
+
     public static void main(String[] args) {
         System.out.println("=== Payload Pursuit (Variant " + RuleConfig.VARIANT + ") ===");
         addPlaceholderPlayers();
@@ -28,7 +31,7 @@ public class Main {
             // Numbering matches the menu in the CW2 spec
             System.out.println("1. Play Match");
             System.out.println("2. View Leaderboard");
-            System.out.println("3. Run a Simulation (coming soon)");
+            System.out.println("3. Run a Simulation");
             System.out.println("4. Compare Two Players");
             System.out.println("5. Search Player History");
             System.out.println("6. List Players with > X Match Wins");
@@ -43,7 +46,7 @@ public class Main {
                     showLeaderboard();
                     break;
                 case 3:
-                    System.out.println("Simulation is not available yet.");
+                    runSimulation();
                     break;
                 case 4:
                     comparePlayers();
@@ -83,18 +86,111 @@ public class Main {
         allPlayers.add(p);
     }
 
-    /** Menu option 1: get two different names, then play a full match. */
+    /**
+     * Menu option 1: two players play a full match.
+     * Player 2 can be a human or a simulated bot (Level 6 requirement).
+     */
     private static void startMatch() {
-        Player p1 = allPlayers.findOrCreate(readName("Player 1 name: "));
+        Player p1 = getHumanPlayer("Player 1 name: ");
+
+        System.out.println("Is Player 2 a human or a bot?");
+        System.out.println("1. Human");
+        System.out.println("2. Bot");
+        int type = readInt("Choose (1-2): ", 1, 2);
+
         Player p2;
-        while (true) {
-            p2 = allPlayers.findOrCreate(readName("Player 2 name: "));
-            if (p2 != p1) {
-                break;
+        if (type == 2) {
+            p2 = getBot(randomBotNumber());
+            System.out.println("You are playing against " + p2.getName() + ".");
+        } else {
+            while (true) {
+                p2 = getHumanPlayer("Player 2 name: ");
+                if (p2 != p1) {
+                    break;
+                }
+                System.out.println("Player 2 must have a different name.");
             }
-            System.out.println("Player 2 must have a different name.");
         }
         playMatch(p1, p2);
+    }
+
+    /**
+     * Finds a returning human player or creates a new one.
+     * Names starting with "BotPlayer" are reserved for simulated players.
+     */
+    private static Player getHumanPlayer(String prompt) {
+        while (true) {
+            String name = readName(prompt);
+            if (name.toLowerCase().startsWith("botplayer")) {
+                System.out.println("Names starting with BotPlayer are reserved for bots - pick another.");
+                continue;
+            }
+            Player existing = allPlayers.findByName(name);
+            if (existing != null) {
+                if (existing.isBot()) {
+                    System.out.println("That name belongs to a bot - pick another.");
+                    continue;
+                }
+                System.out.println("Welcome back " + existing.getName() + "! Wins so far: " + existing.getWins());
+                return existing;
+            }
+            Player created = new Player(name);
+            allPlayers.add(created);
+            return created;
+        }
+    }
+
+    /** Returns BotPlayerYY, creating it the first time it's used so its history carries on. */
+    private static Player getBot(int number) {
+        String name = "BotPlayer" + number;
+        Player bot = allPlayers.findByName(name);
+        if (bot == null) {
+            bot = new Player(name, true);
+            allPlayers.add(bot);
+        }
+        return bot;
+    }
+
+    /** Bot numbers run from 1 to 10 as the spec requires. */
+    private static int randomBotNumber() {
+        return random.nextInt(10) + 1;
+    }
+
+    /**
+     * Menu option 3 (Level 6): bots play each other automatically.
+     * Results update the leaderboard just like normal matches.
+     */
+    private static void runSimulation() {
+        int matches = readInt("How many matches to simulate? (1-1000): ", 1, 1000);
+
+        showDetails = false;   // hide card-by-card output for bot matches
+        int draws = 0;
+        System.out.println("\n========== SIMULATION ==========");
+        for (int m = 1; m <= matches; m++) {
+            // Pick two DIFFERENT bots from BotPlayer1 to BotPlayer10
+            int n1 = randomBotNumber();
+            int n2 = randomBotNumber();
+            while (n2 == n1) {
+                n2 = randomBotNumber();
+            }
+            Player b1 = getBot(n1);
+            Player b2 = getBot(n2);
+
+            Player winner = playMatch(b1, b2);
+            if (winner == null) {
+                draws++;
+            }
+            // Only print each match line for small runs, so 1000 matches don't flood the screen
+            if (matches <= 20) {
+                System.out.println("Match " + m + ": " + b1.getName() + " " + b1.getMatchScore()
+                        + " vs " + b2.getName() + " " + b2.getMatchScore()
+                        + " -> " + (winner == null ? "draw" : winner.getName() + " wins"));
+            }
+        }
+        showDetails = true;
+
+        System.out.println("Simulated " + matches + " match(es), " + draws + " draw(s).");
+        System.out.println("Choose 2 from the menu to see the updated leaderboard.");
     }
 
     /** Menu option 2: everyone ordered by most wins. */
@@ -205,8 +301,9 @@ public class Main {
      * - First player is random in Round 1, then alternates every round
      * - Target starts at RuleConfig.INITIAL_TARGET and changes after each round
      * - Lowest cumulative score wins the match
+     * Returns the winner, or null for a draw.
      */
-    private static void playMatch(Player p1, Player p2) {
+    private static Player playMatch(Player p1, Player p2) {
         p1.resetMatchScore();
         p2.resetMatchScore();
 
@@ -218,13 +315,13 @@ public class Main {
         Player second = p1First ? p2 : p1;
 
         for (int round = 1; round <= RuleConfig.ROUNDS_PER_MATCH; round++) {
-            System.out.println("\n========== ROUND " + round + " of " + RuleConfig.ROUNDS_PER_MATCH
+            say("\n========== ROUND " + round + " of " + RuleConfig.ROUNDS_PER_MATCH
                     + " | Target: " + target + " ==========");
-            System.out.println(first.getName() + " goes first.");
+            say(first.getName() + " goes first.");
 
             target = playRound(first, second, target);
 
-            System.out.println("Running totals: " + p1.getName() + " " + p1.getMatchScore()
+            say("Running totals: " + p1.getName() + " " + p1.getMatchScore()
                     + " | " + p2.getName() + " " + p2.getMatchScore());
 
             // Swap who goes first for the next round
@@ -233,7 +330,7 @@ public class Main {
             second = temp;
         }
 
-        declareMatchWinner(p1, p2);
+        return declareMatchWinner(p1, p2);
     }
 
     /**
@@ -244,46 +341,66 @@ public class Main {
         Deck deck = new Deck();   // restocked at the start of every round
         deck.shuffle();
 
-        int firstTotal = playTurn(first, deck, target);
-        int secondTotal = playTurn(second, deck, target);
+        int firstGuess = chooseGuess(first, deck, 0);
+        int firstTotal = playTurn(first, deck, target, firstGuess);
+
+        // A bot going second always guesses the first player's count + 1 (Variant D)
+        int secondGuess = chooseGuess(second, deck, firstGuess);
+        int secondTotal = playTurn(second, deck, target, secondGuess);
 
         int firstScore = Scorer.scoreFor(firstTotal, target);
         int secondScore = Scorer.scoreFor(secondTotal, target);
         first.addRoundScore(firstScore);
         second.addRoundScore(secondScore);
 
-        System.out.println("\n--- Round result ---");
-        System.out.println(first.getName() + ": " + firstScore + "   " + second.getName() + ": " + secondScore);
+        say("\n--- Round result ---");
+        say(first.getName() + ": " + firstScore + "   " + second.getName() + ": " + secondScore);
         if (firstScore < secondScore) {
-            System.out.println(first.getName() + " wins the round!");
+            say(first.getName() + " wins the round!");
         } else if (secondScore < firstScore) {
-            System.out.println(second.getName() + " wins the round!");
+            say(second.getName() + " wins the round!");
         } else {
-            System.out.println("Round drawn!");
+            say("Round drawn!");
         }
 
         int newTarget = Scorer.nextTarget(firstTotal, secondTotal, target);
         if (newTarget > target) {
-            System.out.println("Both players undershot -> target rises to " + newTarget);
+            say("Both players undershot -> target rises to " + newTarget);
         } else if (newTarget < target) {
-            System.out.println("Both players overshot -> target drops to " + newTarget);
+            say("Both players overshot -> target drops to " + newTarget);
         } else {
-            System.out.println("Target stays at " + target);
+            say("Target stays at " + target);
         }
         return newTarget;
     }
 
     /**
-     * One player's turn: guess how many cards, draw them, apply Ace optimisation.
+     * Decides how many cards a player draws.
+     * - Human: asked at the keyboard (1 to cards left)
+     * - Bot going first (firstGuess == 0): random 3-7
+     * - Bot going second: first player's guess + 1
+     */
+    private static int chooseGuess(Player player, Deck deck, int firstGuess) {
+        say("\n" + player.getName() + "'s turn (" + deck.size() + " cards left)");
+        if (player.isBot()) {
+            int guess;
+            if (firstGuess == 0) {
+                guess = BotStrategy.firstGuess(random);
+            } else {
+                guess = BotStrategy.secondGuess(firstGuess, deck.size());
+            }
+            say(player.getName() + " chooses " + guess + " cards.");
+            return guess;
+        }
+        return readInt("How many cards do you want to draw? (1-" + deck.size() + "): ", 1, deck.size());
+    }
+
+    /**
+     * Draws the chosen number of cards and applies Ace optimisation.
      * Returns the player's FINAL total (after Ace optimisation) so the round
      * can work out both the score and whether they were over or under.
      */
-    private static int playTurn(Player player, Deck deck, int target) {
-        System.out.println("\n" + player.getName() + "'s turn (" + deck.size() + " cards left)");
-
-        int guess = readInt("How many cards do you want to draw? (1-" + deck.size() + "): ",
-                1, deck.size());
-
+    private static int playTurn(Player player, Deck deck, int target, int guess) {
         Hand hand = new Hand();
         for (int i = 0; i < guess; i++) {
             hand.add(deck.draw());
@@ -292,34 +409,44 @@ public class Main {
         int rawTotal = hand.getRawTotal();
         int finalTotal = Scorer.bestTotal(hand, target);
 
-        System.out.println("Cards drawn: " + hand);
+        say("Cards drawn: " + hand);
         if (finalTotal != rawTotal) {
-            System.out.println("Total " + rawTotal + " -> Ace optimised to " + finalTotal);
+            say("Total " + rawTotal + " -> Ace optimised to " + finalTotal);
         } else {
-            System.out.println("Total: " + finalTotal);
+            say("Total: " + finalTotal);
         }
-        System.out.println("Score: " + Scorer.scoreFor(finalTotal, target));
+        say("Score: " + Scorer.scoreFor(finalTotal, target));
         return finalTotal;
     }
 
-    /** Lowest cumulative score wins. Updates each player's history for the leaderboard. */
-    private static void declareMatchWinner(Player p1, Player p2) {
-        System.out.println("\n========== FINAL SCORES ==========");
-        System.out.println(p1.getName() + ": " + p1.getMatchScore());
-        System.out.println(p2.getName() + ": " + p2.getMatchScore());
+    /** Lowest cumulative score wins. Updates both players' history. Returns the winner, or null for a draw. */
+    private static Player declareMatchWinner(Player p1, Player p2) {
+        say("\n========== FINAL SCORES ==========");
+        say(p1.getName() + ": " + p1.getMatchScore());
+        say(p2.getName() + ": " + p2.getMatchScore());
 
         if (p1.getMatchScore() < p2.getMatchScore()) {
-            System.out.println(p1.getName() + " wins the match!");
+            say(p1.getName() + " wins the match!");
             p1.recordMatch(true);
             p2.recordMatch(false);
+            return p1;
         } else if (p2.getMatchScore() < p1.getMatchScore()) {
-            System.out.println(p2.getName() + " wins the match!");
+            say(p2.getName() + " wins the match!");
             p2.recordMatch(true);
             p1.recordMatch(false);
+            return p2;
         } else {
-            System.out.println("The match is a draw!");
+            say("The match is a draw!");
             p1.recordMatch(false);
             p2.recordMatch(false);
+            return null;
+        }
+    }
+
+    /** Prints only when showDetails is on (it is switched off during simulation). */
+    private static void say(String message) {
+        if (showDetails) {
+            System.out.println(message);
         }
     }
 
