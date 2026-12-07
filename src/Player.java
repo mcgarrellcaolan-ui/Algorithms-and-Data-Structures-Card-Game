@@ -5,6 +5,7 @@
  */
 public class Player {
     private final String name;
+    private final boolean bot;  // true for simulated players (BotPlayerYY)
     private int matchScore;     // running total for the current match (lowest wins)
     private int matchesPlayed;  // kept across matches for the leaderboard
     private int wins;
@@ -13,7 +14,12 @@ public class Player {
     private int[] matchHistory = new int[10];
 
     public Player(String name) {
+        this(name, false);   // a normal (human) player
+    }
+
+    public Player(String name, boolean bot) {
         this.name = name;
+        this.bot = bot;
         this.matchScore = 0;
         this.matchesPlayed = 0;
         this.wins = 0;
@@ -60,6 +66,7 @@ public class Player {
     }
 
     public String getName() { return name; }
+    public boolean isBot() { return bot; }
     public int getMatchScore() { return matchScore; }
     public int getMatchesPlayed() { return matchesPlayed; }
     public int getWins() { return wins; }

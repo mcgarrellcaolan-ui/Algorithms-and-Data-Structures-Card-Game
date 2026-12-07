@@ -27,6 +27,7 @@ public class GameTests {
         testDeck();
         testPlayer();
         testPlayerList();
+        testBotStrategy();
 
         System.out.println("\n===== RESULTS: " + passed + " passed, " + failed + " failed =====");
     }
@@ -228,5 +229,33 @@ public class GameTests {
         check("Leaderboard 2nd place is P7 (1 win)", sorted[1] == p7);
         check("Ties keep original order (P1 before P2)",
                 sorted[2].getName().equals("P1") && sorted[3].getName().equals("P2"));
+    }
+
+    private static void testBotStrategy() {
+        System.out.println("\n-- Bot strategy (simulation rules) --");
+        java.util.Random random = new java.util.Random();
+
+        // Run the random first guess 1000 times: it must always be in range
+        int lowest = 100;
+        int highest = 0;
+        for (int i = 0; i < 1000; i++) {
+            int g = BotStrategy.firstGuess(random);
+            lowest = Math.min(lowest, g);
+            highest = Math.max(highest, g);
+        }
+        check("Bot first guess never below " + RuleConfig.SIM_FIRST_GUESS_MIN,
+                lowest >= RuleConfig.SIM_FIRST_GUESS_MIN);
+        check("Bot first guess never above " + RuleConfig.SIM_FIRST_GUESS_MAX,
+                highest <= RuleConfig.SIM_FIRST_GUESS_MAX);
+        check("Bot first guess reaches both ends of the range (3 and 7 seen)",
+                lowest == RuleConfig.SIM_FIRST_GUESS_MIN && highest == RuleConfig.SIM_FIRST_GUESS_MAX);
+
+        check("Second bot guesses first guess + " + RuleConfig.SIM_SECOND_PLAYER_OFFSET,
+                5 + RuleConfig.SIM_SECOND_PLAYER_OFFSET, BotStrategy.secondGuess(5, 47));
+        check("Second bot guess is capped at cards left", 3, BotStrategy.secondGuess(7, 3));
+
+        Player bot = new Player("BotPlayer4", true);
+        check("Bot player is marked as a bot", bot.isBot());
+        check("Normal player is not a bot", !new Player("Caolan").isBot());
     }
 }
