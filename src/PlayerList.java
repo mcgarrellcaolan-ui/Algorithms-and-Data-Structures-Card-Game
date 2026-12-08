@@ -1,20 +1,14 @@
-/**
- * An array-based list of Players, written from scratch because the
- * Java Collections Framework (ArrayList etc.) is not allowed.
- *
- * - add():          O(1) normally, O(n) when the array has to grow
- * - findByName():   linear search, O(n)
- * - sortedByWins(): insertion sort on a copy, O(n^2)
- *
- * Insertion sort is fine here because the number of players is small,
- * and it is STABLE: players with the same number of wins stay in the
- * order they were added.
- */
+// Array-based List of players (Week 10 - Lists as Arrays). Can't use ArrayList.
+// add: O(1), or O(n) when the array has to grow
+// findByName: sequential search, O(n) (Week 11)
+// sortedByWins: insertion sort, O(n^2) (Week 8)
+// I picked insertion sort because there aren't many players and it's stable,
+// so players on the same wins stay in the order they joined.
 public class PlayerList {
     private Player[] players = new Player[10];
     private int count = 0;
 
-    /** Add a player to the end of the list, doubling the array if it is full. */
+    // Add to the end
     public void add(Player player) {
         if (count == players.length) {
             grow();
@@ -23,7 +17,7 @@ public class PlayerList {
         count++;
     }
 
-    /** Double the array size and copy everything across. O(n) */
+    // Double the size and copy across. Doubling means this rarely happens. O(n)
     private void grow() {
         Player[] bigger = new Player[players.length * 2];
         for (int i = 0; i < count; i++) {
@@ -32,10 +26,7 @@ public class PlayerList {
         players = bigger;
     }
 
-    /**
-     * Linear search for a player by name (ignores upper/lower case).
-     * Returns null if no player has that name. O(n)
-     */
+    // Sequential search, ignores case. Returns null if not found. O(n)
     public Player findByName(String name) {
         for (int i = 0; i < count; i++) {
             if (players[i].getName().equalsIgnoreCase(name)) {
@@ -45,25 +36,7 @@ public class PlayerList {
         return null;
     }
 
-    /**
-     * Returns the existing player with this name, or creates and adds a new one.
-     * This is how a returning player carries their history into a new match.
-     */
-    public Player findOrCreate(String name) {
-        Player existing = findByName(name);
-        if (existing != null) {
-            System.out.println("Welcome back " + existing.getName() + "! Wins so far: " + existing.getWins());
-            return existing;
-        }
-        Player created = new Player(name);
-        add(created);
-        return created;
-    }
-
-    /**
-     * Returns a NEW array of players sorted by most wins first.
-     * Uses insertion sort on a copy so the original order is not changed.
-     */
+    // Insertion sort on a copy (so the real list order isn't changed), most wins first
     public Player[] sortedByWins() {
         Player[] sorted = new Player[count];
         for (int i = 0; i < count; i++) {
@@ -73,7 +46,7 @@ public class PlayerList {
         for (int i = 1; i < count; i++) {
             Player current = sorted[i];
             int j = i - 1;
-            // Shift players with FEWER wins one place to the right
+            // move players with fewer wins one place right
             while (j >= 0 && sorted[j].getWins() < current.getWins()) {
                 sorted[j + 1] = sorted[j];
                 j--;
