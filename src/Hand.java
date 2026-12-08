@@ -1,13 +1,10 @@
-/**
- * The cards a player has drawn in one round.
- * Implemented as an array-based Bag (week 2): an unordered collection
- * where we only add items and look at what is inside.
- */
+// The cards a player draws in one round.
+// Array-based Bag (Week 2) - order doesn't matter, we just add cards and total them up.
 public class Hand {
     private final Card[] cards = new Card[RuleConfig.DECK_SIZE];
     private int count = 0;
 
-    /** Add a card to the hand. O(1) */
+    // O(1)
     public void add(Card card) {
         if (count == cards.length) {
             throw new IllegalStateException("Hand is full");
@@ -16,7 +13,7 @@ public class Hand {
         count++;
     }
 
-    /** Total with every Ace counted as 11. O(n) */
+    // Total with every Ace as 11. O(n)
     public int getRawTotal() {
         int total = 0;
         for (int i = 0; i < count; i++) {
@@ -25,7 +22,7 @@ public class Hand {
         return total;
     }
 
-    /** How many Aces are in the hand. O(n) */
+    // O(n)
     public int getAceCount() {
         int aces = 0;
         for (int i = 0; i < count; i++) {
