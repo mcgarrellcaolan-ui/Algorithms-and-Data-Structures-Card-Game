@@ -1,17 +1,7 @@
-/**
- * GameTests - automated checks for the Payload Pursuit game logic.
- *
- * Run this class on its own (it has its own main method). Each test prints
- * PASS or FAIL, and a summary is shown at the end.
- *
- * Tests 2-4 rebuild the exact hands from the Worked Example in the CW2 spec.
- * The spec uses Variant A values; these tests use the same cards but expect
- * the Variant D answers (perfect hit -5, target shift +/-5).
- *
- * No testing framework is used, so the tests run with no extra setup.
- * Input validation (typing letters, out-of-range guesses, empty names)
- * is tested manually - see the manual test log in the README.
- */
+// My tests for the game logic. Run this class on its own - each test prints PASS or FAIL.
+// The worked example tests use the same cards as the spec but expect Variant D answers
+// (the spec example is Variant A).
+// Typing input (letters, numbers out of range, empty names) I tested by hand.
 public class GameTests {
     private static int passed = 0;
     private static int failed = 0;
@@ -28,13 +18,11 @@ public class GameTests {
         testPlayer();
         testPlayerList();
         testBotStrategy();
+        testQueue();
 
         System.out.println("\n===== RESULTS: " + passed + " passed, " + failed + " failed =====");
     }
 
-    // ---------- helpers ----------
-
-    /** Records one test result and prints it. */
     private static void check(String description, int expected, int actual) {
         if (expected == actual) {
             passed++;
@@ -55,7 +43,7 @@ public class GameTests {
         }
     }
 
-    /** Builds a hand from ranks, e.g. hand("5", "10", "Q"). Suit doesn't affect value. */
+    // e.g. hand("5", "10", "Q") - suit doesn't matter
     private static Hand hand(String... ranks) {
         Hand h = new Hand();
         for (String rank : ranks) {
@@ -63,8 +51,6 @@ public class GameTests {
         }
         return h;
     }
-
-    // ---------- tests ----------
 
     private static void testCardValues() {
         System.out.println("-- Card values --");
@@ -79,32 +65,29 @@ public class GameTests {
     private static void testSpecWorkedExample() {
         System.out.println("\n-- Spec worked example (same cards, Variant D values) --");
 
-        // Round 1: Jo44 draws 5 10 Q 3 A against target 38 -> 39.
-        // Reducing the Ace gives 29, which scores worse, so the Ace stays 11.
+        // Round 1: Jo44 5 10 Q 3 A = 39 vs target 38. Ace to 1 gives 29 which is worse, so it stays 11
         Hand jo = hand("5", "10", "Q", "3", "A");
         check("Jo44 round 1: Ace stays 11, total 39", 39, Scorer.bestTotal(jo, 38));
         check("Jo44 round 1: overshoot by 1 x3 = 3", 3, Scorer.scoreHand(jo, 38));
 
-        // Sam89 draws 6 9 7 A 8 2 -> 43. Reducing the Ace gives 33.
-        // 43 scores (5 x 3) = 15, 33 scores 5, so the Ace drops to 1.
+        // Sam89 6 9 7 A 8 2 = 43. 43 scores 15, 33 scores 5, so the Ace drops
         Hand sam = hand("6", "9", "7", "A", "8", "2");
         check("Sam89 round 1: Ace drops to 1, 43 -> 33", 33, Scorer.bestTotal(sam, 38));
         check("Sam89 round 1: undershoot by 5 = 5", 5, Scorer.scoreHand(sam, 38));
 
-        // Round 3: the spec says Jo44's 3 J 8 K A totals 44 -> Ace to 1 -> 34 (perfect).
-        // But 3 + 10 + 8 + 10 + 11 = 42, not 44 - the spec's arithmetic is off by 2.
-        // Against target 34: 42 scores (8 x 3) = 24, 32 scores 2 -> Ace drops to 1, total 32.
+        // Round 3: spec says 3 J 8 K A = 44, but 3+10+8+10+11 = 42.
+        // Target 34: 42 scores 24, 32 scores 2, so the Ace drops to give 32
         Hand joRound3 = hand("3", "J", "8", "K", "A");
         check("Jo44 round 3: cards really total 42 (spec typo says 44)", 42, joRound3.getRawTotal());
         check("Jo44 round 3: Ace drops to 1, total 32", 32, Scorer.bestTotal(joRound3, 34));
         check("Jo44 round 3: undershoot by 2 = 2", 2, Scorer.scoreHand(joRound3, 34));
 
-        // Round 4: Jo44 draws 7 A K 2 K -> 40, Ace to 1 -> 30 against target 34.
+        // Round 4: 7 A K 2 K = 40, Ace drops to give 30 vs target 34
         Hand joRound4 = hand("7", "A", "K", "2", "K");
         check("Jo44 round 4: Ace drops to 1, 40 -> 30", 30, Scorer.bestTotal(joRound4, 34));
         check("Jo44 round 4: undershoot by 4 = 4", 4, Scorer.scoreHand(joRound4, 34));
 
-        // Round 5: Jo44 draws 9 3 7 9 K = 38 exactly -> perfect hit (Variant D bonus).
+        // Round 5: 9 3 7 9 K = 38 exactly, perfect hit
         Hand joRound5 = hand("9", "3", "7", "9", "K");
         check("Jo44 round 5: perfect hit = Variant D bonus " + RuleConfig.PERFECT_HIT_BONUS,
                 RuleConfig.PERFECT_HIT_BONUS, Scorer.scoreHand(joRound5, 38));
@@ -113,21 +96,17 @@ public class GameTests {
     private static void testAceEdgeCases() {
         System.out.println("\n-- Ace edge cases --");
 
-        // Two Aces, both need to drop: A A K 9 J = 51 -> 41 -> 31 against 40.
-        // 51 scores 33, 41 scores 3, 31 scores 9 -> best is ONE Ace reduced (41).
+        // A A K 9 J = 51. 51 scores 33, 41 scores 3, 31 scores 9, so only one Ace drops
         Hand twoAces = hand("A", "A", "K", "9", "J");
         check("Two Aces: only one drops (51 -> 41)", 41, Scorer.bestTotal(twoAces, 40));
 
-        // A A K K = 42 against 40. Over by 2 scores 6; reducing to 32 scores 8.
-        // So the Ace STAYS 11 even though the hand is over the target.
+        // A A K K = 42 vs 40. Over by 2 scores 6, dropping to 32 scores 8, so it stays over
         Hand staysOver = hand("A", "A", "K", "K");
         check("Two Aces: staying over (score 6) beats dropping under (score 8)",
                 42, Scorer.bestTotal(staysOver, 40));
 
-        // Single Ace well under target: reducing only makes it worse.
         check("Single Ace under target stays 11", 11, Scorer.bestTotal(hand("A"), 40));
 
-        // No Aces: total is unchanged.
         check("No Aces: total unchanged", 25, Scorer.bestTotal(hand("10", "10", "5"), 40));
     }
 
@@ -158,7 +137,7 @@ public class GameTests {
         deck.shuffle();
         check("Shuffle keeps 52 cards", 52, deck.size());
 
-        // Draw every card and check no card appears twice
+        // draw all 52 and check there are no repeats
         String[] seen = new String[52];
         boolean duplicate = false;
         for (int i = 0; i < 52; i++) {
@@ -209,7 +188,7 @@ public class GameTests {
         PlayerList list = new PlayerList();
         check("New list is empty", list.isEmpty());
 
-        // Add 15 players to force the array (size 10) to grow
+        // 15 players so the array (starts at 10) has to grow
         for (int i = 1; i <= 15; i++) {
             list.add(new Player("P" + i));
         }
@@ -218,7 +197,6 @@ public class GameTests {
         check("Search finds a player (ignoring case)", list.findByName("p12") != null);
         check("Search returns null for a missing player", list.findByName("Nobody") == null);
 
-        // Give P3 two wins and P7 one win, then sort
         Player p3 = list.findByName("P3");
         Player p7 = list.findByName("P7");
         p3.recordMatch(true);
@@ -235,7 +213,7 @@ public class GameTests {
         System.out.println("\n-- Bot strategy (simulation rules) --");
         java.util.Random random = new java.util.Random();
 
-        // Run the random first guess 1000 times: it must always be in range
+        // 1000 random guesses should all be 3-7
         int lowest = 100;
         int highest = 0;
         for (int i = 0; i < 1000; i++) {
@@ -257,5 +235,43 @@ public class GameTests {
         Player bot = new Player("BotPlayer4", true);
         check("Bot player is marked as a bot", bot.isBot());
         check("Normal player is not a bot", !new Player("Caolan").isBot());
+    }
+
+    private static void testQueue() {
+        System.out.println("\n-- Queue (linked chain, used by Tournament) --");
+        Queue<Player> q = new Queue<>();
+        check("New queue is empty", q.isEmpty());
+
+        Player a = new Player("A");
+        Player b = new Player("B");
+        Player c = new Player("C");
+        q.enqueue(a);
+        q.enqueue(b);
+        q.enqueue(c);
+        check("Size is 3 after 3 enqueues", 3, q.size());
+        check("getFront shows A without removing it", q.getFront() == a && q.size() == 3);
+        check("First in is first out (A)", q.dequeue() == a);
+        check("Then B", q.dequeue() == b);
+
+        q.enqueue(a);   // like a winner going back in
+        check("C comes out before A, who rejoined at the back", q.dequeue() == c);
+        check("Then A", q.dequeue() == a);
+        check("Queue is empty again", q.isEmpty());
+
+        boolean threw = false;
+        try {
+            q.dequeue();
+        } catch (IllegalStateException e) {
+            threw = true;
+        }
+        check("Dequeue from an empty queue is refused (exception)", threw);
+
+        q.enqueue(b);
+        check("Queue still works after being emptied", q.dequeue() == b);
+
+        q.enqueue(a);
+        q.enqueue(b);
+        q.clear();
+        check("clear() empties the queue", q.isEmpty());
     }
 }
