@@ -1,7 +1,4 @@
-/**
- * Represents a single playing card in Payload Pursuit.
- * Suit is only used for display; the value is what counts in the game.
- */
+// One playing card. The suit is just for display, only the value matters.
 public class Card {
     private final String rank; // "2".."10", "J", "Q", "K", "A"
     private final char suit;   // '♠', '♥', '♦', '♣'
@@ -11,11 +8,8 @@ public class Card {
         this.suit = suit;
     }
 
-    /**
-     * Returns the card's points value. O(1)
-     * Number cards = face value, J/Q/K = 10, Ace = 11 by default
-     * (Ace optimisation to 1 is handled later when scoring a hand).
-     */
+    // Number cards = face value, J/Q/K = 10, Ace = 11.
+    // Ace dropping to 1 is done later in Scorer. O(1)
     public int getValue() {
         switch (rank) {
             case "A":
