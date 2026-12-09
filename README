@@ -106,14 +106,14 @@ classDiagram
 - In the tournament a draw goes to sudden death (extra rounds at 40 until someone wins).
 - Names starting with BotPlayer are saved for bots so a person can't pretend to be one.
 
-## Testing
-`GameTests` has 65 tests and they all pass. They check card values, scoring, Aces, target changes,
-the deck, players, the player list, bots and the queue. Some of them use the exact hands from the
-worked example in the spec
+
 
 ## Testing
+
+Typing input can't really be tested automatically, so I tested that by hand, letters instead
+ of numbers, guesses that are too big, empty names, the same name twice and bot names.
 I tested the same way we did in the labs, a separate test class with its own main()
-. Run `GameTests.java` and every
+
 test prints PASS or FAIL with a total at the end. Right now it's 65 tests and they all pass.
 
 I focused on the rules that are easy to get wrong:
