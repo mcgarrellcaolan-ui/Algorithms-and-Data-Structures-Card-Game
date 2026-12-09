@@ -1,35 +1,146 @@
-# Payload Pursuit – COM498 Coursework 2
+# Payload Pursuit (COM498 CW2)
 
-A Java console version of Payload Pursuit, a two-player card game where you guess
-how many cards you can draw without going over a changing target.
+My Java console version of Payload Pursuit. Two players guess how many cards they can draw
+without going over the target, and the target moves depending on how the last round went.
+Lowest score after 5 rounds wins.
 
-**Assigned variant: D**
-Rounds 5 | Initial target 40 | Overshoot penalty x3 | Perfect hit -5 |
-Target shift +5 (both under) / -5 (both over) | Simulation: first player 3–7 cards, second player +1
+I'm on **Variant D**: 5 rounds, target starts at 40, going over costs x3, a perfect hit is -5,
+target goes up 5 if both players are under and down 5 if both are over. Bots going first pick
+3-7 cards, bots going second pick one more.
 
-## How to run
-Open the project in IntelliJ and run `Main.java`.
+## Running it
+- `Main.java` runs the game
+- `GameTests.java` runs the tests
 
-## Progress
-- [x] Level 1 – Single-player round
-- [ ] Level 2 – Two-player round
-- [ ] Level 3 – Full match with changing target
-- [ ] Level 4 – Leaderboard and player history
-- [ ] Level 5 – Compare players and advanced queries
-- [ ] Level 6 – Simulation mode
-- [ ] Level 7 – Extra features
+## What's done
+- [x] Level 1 - one player, one round
+- [x] Level 2 - two players, one round
+- [x] Level 3 - full 5 round match, target changes
+- [x] Level 4 - menu, leaderboard, player history
+- [x] Level 5 - compare two players, players with more than X wins
+- [x] Level 6 - simulation, play against a bot
+- [x] Level 7 - knockout tournament (my extra)
 
-## Classes
-| Class | What it does |
-|---|---|
-| `RuleConfig` | Holds all the Variant D values in one place, so no numbers are hard-coded elsewhere |
-| `Card` | One card. J/Q/K count as 10 and an Ace counts as 11 by default |
-| `Deck` | 52 cards in an array used as a stack. Fisher-Yates shuffle O(n), draw O(1) |
-| `Hand` | The cards a player drew, stored in an array bag |
-| `Scorer` | Works out round scores and picks the best value (11 or 1) for each Ace |
-| `Main` | Menu and game flow, plus input checking |
+## Class diagram
 
-## Design notes
-- The Java Collections Framework isn't allowed, so every data structure is built on a plain array.
-- Ace optimisation: I compare the score each option gives, not just how far it is from the target.
-  For example, with a target of 40, totals of 35 and 45 are both 5 away, but 35 scores 5 and 45 scores 15.
+```mermaid
+classDiagram
+    Main --> PlayerList
+    Main --> Deck
+    Main --> Hand
+    Main --> Scorer
+    Main --> BotStrategy
+    Main --> Queue
+    Deck --> Card
+    Hand --> Card
+    PlayerList --> Player
+    Queue ..|> QueueInterface
+    Queue --> MyNode
+    Scorer --> Hand
+    Scorer --> RuleConfig
+    BotStrategy --> RuleConfig
+
+    class Main {
+        -PlayerList allPlayers
+        +main()
+        -playMatch(Player, Player) Player
+        -playRound(Player, Player, int) int
+        -runSimulation()
+        -runTournament()
+    }
+    class Deck {
+        -Card[] cards
+        -int top
+        +shuffle()
+        +draw() Card
+        +restock()
+    }
+    class Hand {
+        -Card[] cards
+        -int count
+        +add(Card)
+        +getRawTotal() int
+        +getAceCount() int
+    }
+    class PlayerList {
+        -Player[] players
+        -int count
+        +add(Player)
+        +findByName(String) Player
+        +sortedByWins() Player[]
+    }
+    class Queue {
+        -MyNode front
+        -MyNode rear
+        +enqueue(T)
+        +dequeue() T
+        +getFront() T
+    }
+    class Scorer {
+        +scoreFor(int, int) int
+        +bestTotal(Hand, int) int
+        +nextTarget(int, int, int) int
+    }
+```
+
+## The classes
+| Class | What it's for | Data structure / algorithm | Lecture |
+|---|---|---|---|
+| `RuleConfig` | all the Variant D numbers in one place | - | - |
+| `Card` | one card, J/Q/K = 10, Ace = 11 | - | - |
+| `Deck` | the 52 cards | array stack, Fisher-Yates shuffle O(n), draw O(1) | Week 3 |
+| `Hand` | the cards you drew that round | array Bag | Week 2 |
+| `Scorer` | scores, Aces, target changes | tries each Ace option, O(a) | - |
+| `Player` | name, score, wins, history | array that doubles when full | - |
+| `PlayerList` | everyone who's played | array List, insertion sort O(n^2), sequential search O(n) | Weeks 8, 10, 11 |
+| `BotStrategy` | how bots guess | - | - |
+| `QueueInterface`, `Queue`, `MyNode` | tournament queue | linked chain, enqueue/dequeue O(1) | Week 3 |
+| `Main` | menu, matches, simulation, tournament | - | - |
+| `GameTests` | 65 tests | - | - |
+
+## Why I did things the way I did
+- Made all the structures myself. Most use arrays, but the tournament queue is a linked chain because adding at the back and taking off the front are both instant and nothing has to shift.
+- For Aces I compare the score, not just how close you are. With a target of 40, 45 and 35 are both 5 away, but 45 scores 15 and 35 only scores 5.
+- Insertion sort for the leaderboard because there's only a handful of players and it keeps people on the same wins in the order they joined.
+- If a match ends level it's a draw and nobody gets a win
+- In the tournament a draw goes to sudden death (extra rounds at 40 until someone wins).
+- Names starting with BotPlayer are saved for bots so a person can't pretend to be one.
+
+## Testing
+`GameTests` has 65 tests and they all pass. They check card values, scoring, Aces, target changes,
+the deck, players, the player list, bots and the queue. Some of them use the exact hands from the
+worked example in the spec
+
+## Testing
+I tested the same way we did in the labs, a separate test class with its own main()
+. Run `GameTests.java` and every
+test prints PASS or FAIL with a total at the end. Right now it's 65 tests and they all pass.
+
+I focused on the rules that are easy to get wrong:
+- Aces one Ace, two Aces, and A A K K against 40, where keeping both as 11 is actually
+  better even though you're over (over by 2 scores 6, dropping one to get 32 scores 8)
+- Scoring - under, over (x3) and a perfect hit (-5)
+- Target changes - both under, both over, one of each, and an exact hit (no change)
+- The data structures - deck has 52 different cards after shuffling, drawing from an empty
+  deck or queue gets refused, the player list grows past 10, the leaderboard keeps ties in order,
+  the queue is first in first out
+- Bots always guess 3-7 (checked over 1000 guesses) and the second bot guesses +1
+
+I also rebuilt the hands from the worked example in the spec, but with my Variant D answers.
+That's how I found the spec's round 3 hand (3 J 8 K A) adds up to 42, not 44 like it says.
+
+Typing input can't really be tested automatically, so I tested that by hand (table below).
+
+
+## AI use
+I used AI effectively to help me for this project. It helped understand a good chunk of the code, mostly from Level 2 on, and the
+tests. I went through what it gave me, ran it, tested it and changed things that didn't fit the spec or
+the lectures like getting the tournament queue rebuilt to match the Week 3 lecture (interface, Queue
+class, MyNode with front and rear). I also used it to check my code against the instructions given as i wanted to write code similar to lab tasks.
+I can explain how every part of it works. During the earlier levels IntelliJ's code completion was enough to get me through,
+but I used AI to help with the more complex parts like the tournament queue and the bot strategy.
+
+## If I did it again
+- I'd split up `Main` because it got pretty big to probably a separate `Match` class
+- I'd write tests from the start instead of after the first few levels
+- With loads more players I'd sort by name and use binary search instead of going through one by one
