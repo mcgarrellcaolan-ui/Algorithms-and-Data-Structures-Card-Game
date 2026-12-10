@@ -106,8 +106,6 @@ classDiagram
 - In the tournament a draw goes to sudden death (extra rounds at 40 until someone wins).
 - Names starting with BotPlayer are saved for bots so a person can't pretend to be one.
 
-
-
 ## Testing
 
 Typing input can't really be tested automatically, so I tested that by hand, letters instead
