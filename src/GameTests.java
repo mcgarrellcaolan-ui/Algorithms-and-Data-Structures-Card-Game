@@ -1,6 +1,5 @@
-// My tests for the game logic. Run this class on its own - each test prints PASS or FAIL.
+// My tests for the game logic. Run this class on its own, each test prints PASS or FAIL.
 // The worked example tests use the same cards as the spec but expect Variant D answers
-// (the spec example is Variant A).
 // Typing input (letters, numbers out of range, empty names) I tested by hand.
 public class GameTests {
     private static int passed = 0;
