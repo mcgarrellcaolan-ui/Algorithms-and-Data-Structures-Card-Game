@@ -74,10 +74,10 @@ public class GameTests {
         check("Sam89 round 1: Ace drops to 1, 43 -> 33", 33, Scorer.bestTotal(sam, 38));
         check("Sam89 round 1: undershoot by 5 = 5", 5, Scorer.scoreHand(sam, 38));
 
-        // Round 3: spec says 3 J 8 K A = 44, but 3+10+8+10+11 = 42.
+        // Round 3: 3 J 8 K A = 42 (3+10+8+10+11)
         // Target 34: 42 scores 24, 32 scores 2, so the Ace drops to give 32
         Hand joRound3 = hand("3", "J", "8", "K", "A");
-        check("Jo44 round 3: cards really total 42 (spec typo says 44)", 42, joRound3.getRawTotal());
+        check("Jo44 round 3: cards total 42", 42, joRound3.getRawTotal());
         check("Jo44 round 3: Ace drops to 1, total 32", 32, Scorer.bestTotal(joRound3, 34));
         check("Jo44 round 3: undershoot by 2 = 2", 2, Scorer.scoreHand(joRound3, 34));
 
