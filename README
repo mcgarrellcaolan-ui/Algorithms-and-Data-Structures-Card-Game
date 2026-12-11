@@ -83,21 +83,6 @@ classDiagram
     }
 ```
 
-## The classes
-| Class | What it's for | Data structure / algorithm | Lecture |
-|---|---|---|---|
-| `RuleConfig` | all the Variant D numbers in one place | - | - |
-| `Card` | one card, J/Q/K = 10, Ace = 11 | - | - |
-| `Deck` | the 52 cards | array stack, Fisher-Yates shuffle O(n), draw O(1) | Week 3 |
-| `Hand` | the cards you drew that round | array Bag | Week 2 |
-| `Scorer` | scores, Aces, target changes | tries each Ace option, O(a) | - |
-| `Player` | name, score, wins, history | array that doubles when full | - |
-| `PlayerList` | everyone who's played | array List, insertion sort O(n^2), sequential search O(n) | Weeks 8, 10, 11 |
-| `BotStrategy` | how bots guess | - | - |
-| `QueueInterface`, `Queue`, `MyNode` | tournament queue | linked chain, enqueue/dequeue O(1) | Week 3 |
-| `Main` | menu, matches, simulation, tournament | - | - |
-| `GameTests` | 65 tests | - | - |
-
 ## Why I did things the way I did
 - Made all the structures myself. Most use arrays, but the tournament queue is a linked chain because adding at the back and taking off the front are both instant and nothing has to shift.
 - For Aces I compare the score, not just how close you are. With a target of 40, 45 and 35 are both 5 away, but 45 scores 15 and 35 only scores 5.
@@ -129,16 +114,16 @@ I focused on the rules that are easy to get wrong:
 I also rebuilt the hands from the worked example in the spec, but with my Variant D answers.
 That's how I found the spec's round 3 hand (3 J 8 K A) adds up to 42, not 44 like it says.
 
-Typing input can't really be tested automatically, so I tested that by hand (table below).
+Typing input can't really be tested automatically, so I tested that by hand.
 
 
-## AI use
-I used AI effectively to help me for this project. It helped understand a good chunk of the code, mostly from Level 2 on, and the
-tests. I went through what it gave me, ran it, tested it and changed things that didn't fit the spec or
-the lectures like getting the tournament queue rebuilt to match the Week 3 lecture (interface, Queue
-class, MyNode with front and rear). I also used it to check my code against the instructions given as i wanted to write code similar to lab tasks.
-I can explain how every part of it works. During the earlier levels IntelliJ's code completion was enough to get me through,
-but I used AI to help with the more complex parts like the tournament queue and the bot strategy.
+I used AI to help me understand parts of the project, especially from Level 2 onwards, including the code and tests.
+I reviewed, ran and tested all AI suggestions, making changes where needed to match the project specification and lecture material.
+For example, I changed the tournament queue to follow the structure taught in blackboard.
+Using an interface, a Queue class and MyNode with front and rear references.
+I also used AI to check that my code followed the instructions and was similar to the style used in lab tasks.
+For the earlier levels, IntelliJ's code completion was mostly enough. I mainly used AI for more complex parts, such as the tournament queue and bot strategy.
+I understand the code and can explain how each part works.
 
 ## If I did it again
 - I'd split up `Main` because it got pretty big to probably a separate `Match` class
