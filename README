@@ -111,9 +111,6 @@ I focused on the rules that are easy to get wrong:
   the queue is first in first out
 - Bots always guess 3-7 (checked over 1000 guesses) and the second bot guesses +1
 
-I also rebuilt the hands from the worked example in the spec, but with my Variant D answers.
-That's how I found the spec's round 3 hand (3 J 8 K A) adds up to 42, not 44 like it says.
-
 Typing input can't really be tested automatically, so I tested that by hand.
 
 
